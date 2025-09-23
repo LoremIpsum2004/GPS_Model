@@ -1,8 +1,11 @@
 from pprint import pprint
 import numpy as np
 import math
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
+from matplotlib.animation import FuncAnimation
 
-m0 = 13.986004418 * (10 ** 14)
+m0 = 3.986004418 * (10 ** 14)
 alpha = 1 / 298.25784
 Ru = 7.2921158554 * (10 ** (-5))
 
@@ -50,12 +53,12 @@ def parse_gps_almanac(filename):
         if len(fields3) != 6:
             raise ValueError(f"Invalid number of fields in line {i+1}: expected 6, got {len(fields3)}")
         
-        omega0 = float(fields3[0])
-        i_inclination = float(fields3[1])
-        w_perigee = float(fields3[2])
+        omega0 = float(fields3[0]) * math.pi
+        i_inclination = float(fields3[1]) * math.pi
+        w_perigee = float(fields3[2]) * math.pi
         e_eccentricity = float(fields3[3])
         sqrt_a = float(fields3[4])
-        m0 = float(fields3[5])
+        m0_anom = float(fields3[5]) * math.pi
         
         # Create dictionary for the satellite
         sat = {
@@ -69,14 +72,14 @@ def parse_gps_almanac(filename):
             'almanac_time': almanac_time,       # Время Альманаха, c
             'delta_t': delta_t,                 # Поправка времени КА GPS относительно системного времени, с
             'dot_delta_t': dot_delta_t,         # Скорость поправки времени КА GPS относительно системного времени, с/с
-            'dot_Omega': dot_omega,             # Скорость долготы узла, полуциклы/с
+            'dot_Omega': dot_omega * math.pi,   # Скорость долготы узла, рад/с
 
-            'Omega0': omega0,                   # Долгота узла, полуциклы
-            'i': i_inclination,                 # I - наклонение, полуциклы
-            'w': w_perigee,                     # w - аргумент перигея, полуциклы
+            'Omega0': omega0,                   # Долгота узла, рад
+            'i': i_inclination,                 # I - наклонение, рад
+            'w': w_perigee,                     # w - аргумент перигея, рад
             'e': e_eccentricity,                # E - эксцентриситет
             'sqrt_A': sqrt_a,                   # Корень из большой полуоси, м**0.5
-            'M0': m0                            # M0 - средняя аномалия, полуциклы
+            'M0': m0_anom                       # M0 - средняя аномалия, рад
         }
         satellites.append(sat)
         i += 1
@@ -92,11 +95,13 @@ def norm(val):
 def iter(i, s):
     dt = times[i + 1] - times[i]
     sat = satellites[s]
+    a = sat['sqrt_A'] ** 2
+    n = math.sqrt(m0 / a ** 3)
 
     if i == 0:
         M = sat['M0']
     else:
-        M = norm(sat['M0'] + dt * math.sqrt(m0 / (alpha ** 3)))
+        M = norm(Mt[s][-1] + dt * n)
     Mt[s].append(M)
     E = M
 
@@ -105,27 +110,83 @@ def iter(i, s):
 
     vt = 2 * math.atan2(math.sqrt(1 + sat['e']) * math.sin(E / 2), math.sqrt(1 - sat['e']) * math.cos(E / 2))
 
-    rct = alpha * (1 - sat['e'] * math.cos(E))
+    u = vt + sat['w']
+
+    rct = a * (1 - sat['e'] * math.cos(E))
+
+    tk = times[i]
+    Omega_k = sat['Omega0'] + (sat['dot_Omega'] - Ru) * tk
 
     risk = np.array([
-        rct * (math.cos(vt) * math.cos(sat['Omega0']) - math.sin(sat['w']) * math.cos(sat['i']) * math.sin(sat['Omega0'])),
-        rct * (math.cos(vt) * math.sin(sat['Omega0']) - math.sin(sat['w']) * math.cos(sat['i']) * math.cos(sat['Omega0'])),
-        rct * math.sin(sat['w']) * math.sin(sat['i'])
+        rct * (math.cos(u) * math.cos(Omega_k) - math.sin(u) * math.cos(sat['i']) * math.sin(Omega_k)),
+        rct * (math.cos(u) * math.sin(Omega_k) + math.sin(u) * math.cos(sat['i']) * math.cos(Omega_k)),
+        rct * math.sin(u) * math.sin(sat['i'])
     ])
 
-    t = i * 600
+    t = times[i]
     A = np.array([
-        [math.cos(Ru * t), (-1) * math.sin(Ru * t), 0],
+        [math.cos(Ru * t), -math.sin(Ru * t), 0],
         [math.sin(Ru * t), math.cos(Ru * t), 0],
         [0, 0, 1]
     ])
     A = np.linalg.inv(A)
     rdgsk = np.dot(A, risk)
-    print(rdgsk)
+    positions[s].append(rdgsk)
 
 satellites = parse_gps_almanac('mcct_250805.agp')
+
+positions = [[] for _ in range(len(satellites))]
 
 for i in range(72):
     for s in range(len(satellites)):
         iter(i, s)
-    # print(i * 600)
+
+# Визуализация
+R_EARTH = 6371000  # m
+
+fig = plt.figure(figsize=(10, 10))
+ax = fig.add_subplot(111, projection='3d')
+
+# Земля
+u, v = np.mgrid[0:2*np.pi:50j, 0:np.pi:25j]
+x = R_EARTH * np.cos(u) * np.sin(v)
+y = R_EARTH * np.sin(u) * np.sin(v)
+z = R_EARTH * np.cos(v)
+ax.plot_surface(x, y, z, color='blue', alpha=0.3)
+
+# Орбиты
+for s in range(len(positions)):
+    pos = np.array(positions[s])
+    ax.plot(pos[:,0], pos[:,1], pos[:,2], color='black', alpha=0.5, linewidth=1)
+
+# Точки спутников для анимации
+points = []
+for sat in satellites:
+    point, = ax.plot([], [], [], 'o', markersize=5, label=f"PRN {sat['PRN']}")
+    points.append(point)
+
+ax.set_xlim(-3e7, 3e7)
+ax.set_ylim(-3e7, 3e7)
+ax.set_zlim(-3e7, 3e7)
+ax.set_xlabel('X (m)')
+ax.set_ylabel('Y (m)')
+ax.set_zlabel('Z (m)')
+ax.set_title('GPS Satellites Orbits and Movement')
+
+def init():
+    for point in points:
+        point.set_data([], [])
+        point.set_3d_properties([])
+    return points
+
+num_points = len(positions[0])
+def animate(frame):
+    for i, point in enumerate(points):
+        pos = positions[i][frame % num_points]
+        point.set_data([pos[0]], [pos[1]])
+        point.set_3d_properties([pos[2]])
+    return points
+
+ani = FuncAnimation(fig, animate, frames=num_points * 2, init_func=init, interval=50, blit=False)
+
+plt.show()
