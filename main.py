@@ -105,12 +105,17 @@ def iter(i, s):
     vt = 2 * math.atan2(math.sqrt(1 + sat['e']) * math.sin(E / 2), math.sqrt(1 - sat['e']) * math.cos(E / 2))
 
     rct = alpha * (1 - sat['e'] * math.cos(E))
+
+    risk = np.array([
+        rct * (math.cos(vt) * math.cos(sat['Omega0']) - math.sin(sat['w']) * math.cos(sat['i']) * math.sin(sat['Omega0'])),
+        rct * (math.cos(vt) * math.sin(sat['Omega0']) - math.sin(sat['w']) * math.cos(sat['i']) * math.cos(sat['Omega0'])),
+        rct * math.sin(sat['w']) * math.sin(sat['i'])
+    ])
         
+    print(risk)
 
 satellites = parse_gps_almanac('mcct_250805.agp')
 
 for i in range(72):
     for s in range(len(satellites)):
         iter(i, s)
-
-pprint(Mt[0])
