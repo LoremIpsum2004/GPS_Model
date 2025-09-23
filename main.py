@@ -101,6 +101,10 @@ def iter(i, s):
 
     for x in range(5):
         E = E - (E - sat['e'] * math.sin(E) - M) / (1 - sat['e'] * math.cos(E))
+
+    vt = 2 * math.atan2(math.sqrt(1 + sat['e']) * math.sin(E / 2), math.sqrt(1 - sat['e']) * math.cos(E / 2))
+
+    rct = alpha * (1 - sat['e'] * math.cos(E))
         
 
 satellites = parse_gps_almanac('mcct_250805.agp')
