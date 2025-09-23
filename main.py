@@ -93,9 +93,15 @@ def iter(i, s):
     sat = satellites[s]
 
     if i == 0:
-        Mt[s].append(sat['M0'])
+        M = sat['M0']
     else:
-        Mt[s].append(norm(sat['M0'] + dt * math.sqrt(m0 / (alpha ** 3))))
+        M = norm(sat['M0'] + dt * math.sqrt(m0 / (alpha ** 3)))
+    Mt[s].append(M)
+    E = M
+
+    for x in range(5):
+        E = E - (E - sat['e'] * math.sin(E) - M) / (1 - sat['e'] * math.cos(E))
+        
 
 satellites = parse_gps_almanac('mcct_250805.agp')
 
