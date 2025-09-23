@@ -1,4 +1,7 @@
 from pprint import pprint
+import numpy as np
+
+times = [int(x) for x in np.linspace(0, 43200, 73)]
 
 def parse_gps_almanac(filename):
     satellites = []
