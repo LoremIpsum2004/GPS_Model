@@ -1,7 +1,13 @@
 from pprint import pprint
 import numpy as np
+import math
+
+m0 = 13.986004418 * (10 ** 14)
+alpha = 1 / 298.25784
 
 times = [int(x) for x in np.linspace(0, 43200, 73)]
+
+Mt = [list() for x in range(32)] # По списку для каждого спутника, в котором по 72 значения (для каждого шага)
 
 def parse_gps_almanac(filename):
     satellites = []
@@ -76,6 +82,25 @@ def parse_gps_almanac(filename):
     
     return satellites
 
+def norm(val):
+    normalized = val % (2 * math.pi)
+    if normalized < 0:
+        normalized += 2 * math.pi
+    return normalized
+
+def iter(i, s):
+    dt = times[i + 1] - times[i]
+    sat = satellites[s]
+
+    if i == 0:
+        Mt[s].append(sat['M0'])
+    else:
+        Mt[s].append(norm(sat['M0'] + dt * math.sqrt(m0 / (alpha ** 3))))
+
 satellites = parse_gps_almanac('mcct_250805.agp')
 
-#pprint(satellites[-1])
+for i in range(72):
+    for s in range(len(satellites)):
+        iter(i, s)
+
+pprint(Mt[0])
