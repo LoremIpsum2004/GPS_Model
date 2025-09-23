@@ -4,6 +4,7 @@ import math
 
 m0 = 13.986004418 * (10 ** 14)
 alpha = 1 / 298.25784
+Ru = 7.2921158554 * (10 ** (-5))
 
 times = [int(x) for x in np.linspace(0, 43200, 73)]
 
@@ -111,11 +112,20 @@ def iter(i, s):
         rct * (math.cos(vt) * math.sin(sat['Omega0']) - math.sin(sat['w']) * math.cos(sat['i']) * math.cos(sat['Omega0'])),
         rct * math.sin(sat['w']) * math.sin(sat['i'])
     ])
-        
-    print(risk)
+
+    t = i * 600
+    A = np.array([
+        [math.cos(Ru * t), (-1) * math.sin(Ru * t), 0],
+        [math.sin(Ru * t), math.cos(Ru * t), 0],
+        [0, 0, 1]
+    ])
+    A = np.linalg.inv(A)
+    rdgsk = np.dot(A, risk)
+    print(rdgsk)
 
 satellites = parse_gps_almanac('mcct_250805.agp')
 
 for i in range(72):
     for s in range(len(satellites)):
         iter(i, s)
+    # print(i * 600)
