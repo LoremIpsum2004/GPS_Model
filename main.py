@@ -172,6 +172,7 @@ ax.set_xlabel('X (m)')
 ax.set_ylabel('Y (m)')
 ax.set_zlabel('Z (m)')
 ax.set_title('GPS Satellites Orbits and Movement')
+ax.set_box_aspect([1, 1, 1])
 
 def init():
     for point in points:
