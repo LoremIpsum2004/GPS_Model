@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 from matplotlib.animation import FuncAnimation
 
-m0 = 3.986004418 * (10 ** 14)
+m0 = 13.986004418 * (10 ** 14)
 alpha = 1 / 298.25784
 Ru = 7.2921158554 * (10 ** (-5))
 
@@ -53,12 +53,12 @@ def parse_gps_almanac(filename):
         if len(fields3) != 6:
             raise ValueError(f"Invalid number of fields in line {i+1}: expected 6, got {len(fields3)}")
         
-        omega0 = float(fields3[0]) * math.pi
-        i_inclination = float(fields3[1]) * math.pi
-        w_perigee = float(fields3[2]) * math.pi
+        omega0 = float(fields3[0])
+        i_inclination = float(fields3[1])
+        w_perigee = float(fields3[2])
         e_eccentricity = float(fields3[3])
         sqrt_a = float(fields3[4])
-        m0_anom = float(fields3[5]) * math.pi
+        m0_anom = float(fields3[5])
         
         # Create dictionary for the satellite
         sat = {
@@ -74,12 +74,12 @@ def parse_gps_almanac(filename):
             'dot_delta_t': dot_delta_t,         # Скорость поправки времени КА GPS относительно системного времени, с/с
             'dot_Omega': dot_omega * math.pi,   # Скорость долготы узла, рад/с
 
-            'Omega0': omega0,                   # Долгота узла, рад
-            'i': i_inclination,                 # I - наклонение, рад
-            'w': w_perigee,                     # w - аргумент перигея, рад
+            'Omega0': omega0 * math.pi,                   # Долгота узла, рад
+            'i': i_inclination * math.pi,                 # I - наклонение, рад
+            'w': w_perigee * math.pi,                     # w - аргумент перигея, рад
             'e': e_eccentricity,                # E - эксцентриситет
             'sqrt_A': sqrt_a,                   # Корень из большой полуоси, м**0.5
-            'M0': m0_anom                       # M0 - средняя аномалия, рад
+            'M0': m0_anom * math.pi                       # M0 - средняя аномалия, рад
         }
         satellites.append(sat)
         i += 1
@@ -93,7 +93,7 @@ def norm(val):
     return normalized
 
 def iter(i, s):
-    dt = times[i + 1] - times[i]
+    dt = times[i + 1]
     sat = satellites[s]
     a = sat['sqrt_A'] ** 2
     n = math.sqrt(m0 / a ** 3)
@@ -101,7 +101,7 @@ def iter(i, s):
     if i == 0:
         M = sat['M0']
     else:
-        M = norm(Mt[s][-1] + dt * n)
+        M = norm(sat['M0'] + dt * n)
     Mt[s].append(M)
     E = M
 
@@ -115,11 +115,11 @@ def iter(i, s):
     rct = a * (1 - sat['e'] * math.cos(E))
 
     tk = times[i]
-    Omega_k = sat['Omega0'] + (sat['dot_Omega'] - Ru) * tk
+    Omega_k = sat['Omega0'] + (sat['dot_Omega']) * dt
 
     risk = np.array([
         rct * (math.cos(u) * math.cos(Omega_k) - math.sin(u) * math.cos(sat['i']) * math.sin(Omega_k)),
-        rct * (math.cos(u) * math.sin(Omega_k) + math.sin(u) * math.cos(sat['i']) * math.cos(Omega_k)),
+        rct * (math.cos(u) * math.sin(Omega_k) - math.sin(u) * math.cos(sat['i']) * math.cos(Omega_k)),
         rct * math.sin(u) * math.sin(sat['i'])
     ])
 
@@ -131,7 +131,7 @@ def iter(i, s):
     ])
     A = np.linalg.inv(A)
     rdgsk = np.dot(A, risk)
-    positions[s].append(rdgsk)
+    positions[s].append(risk)
 
 satellites = parse_gps_almanac('mcct_250805.agp')
 
