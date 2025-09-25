@@ -93,7 +93,7 @@ def norm(val):
     return normalized
 
 def iter(i, s):
-    dt = times[i + 1]
+    dt = times[i]
     sat = satellites[s]
     a = sat['sqrt_A'] ** 2
     n = math.sqrt(m0 / a ** 3)
@@ -137,7 +137,7 @@ satellites = parse_gps_almanac('mcct_250805.agp')
 
 positions = [[] for _ in range(len(satellites))]
 
-for i in range(72):
+for i in range(73):
     for s in range(len(satellites)):
         iter(i, s)
 
