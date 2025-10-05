@@ -5,16 +5,19 @@ import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 from matplotlib.animation import FuncAnimation
 
-m0 = 13.986004418 * (10 ** 14)
+mu0 = 13.986004418 * (10 ** 14)
 alpha = 1 / 298.25784
 Ru = 7.2921158554 * (10 ** (-5))
 
+# [0, 600, 1200, ...]
 times = [int(x) for x in np.linspace(0, 43200, 73)]
 
-Mt = [list() for x in range(32)] # По списку для каждого спутника, в котором по 72 значения (для каждого шага)
+# По списку для каждого спутника, в котором по 72 значения (для каждого шага)
+Mt = [list() for x in range(32)]
 
 def parse_gps_almanac(filename):
     satellites = []
+
     with open(filename, 'r') as f:
         lines = f.readlines()
     
@@ -24,10 +27,10 @@ def parse_gps_almanac(filename):
         if not line:
             i += 1
             continue
-        if line.startswith('05 08 2025'):  # Skip header lines
+        if line.startswith('05 08 2025'):  # Пропуск 1-ых строк
             i += 1
             continue
-        # Parse line 2: satellite parameters part 1
+        # Строка 2
         fields2 = line.split()
         if len(fields2) != 11:
             raise ValueError(f"Invalid number of fields in line {i+1}: expected 11, got {len(fields2)}")
@@ -44,7 +47,7 @@ def parse_gps_almanac(filename):
         dot_delta_t = float(fields2[9])
         dot_omega = float(fields2[10])
         
-        # Move to next line (line 3: satellite parameters part 2)
+        # Строка 3
         i += 1
         if i >= len(lines):
             raise ValueError("Unexpected end of file: missing parameter line")
@@ -60,12 +63,12 @@ def parse_gps_almanac(filename):
         sqrt_a = float(fields3[4])
         m0_anom = float(fields3[5])
         
-        # Create dictionary for the satellite
+        # Словарь для спутников
         sat = {
             'PRN': prn,                         # Номер PRN
             'health': health,                   # Обобщенный признак здоровья
             'GPS_week': gps_week,               # Неделя GPS (альманаха)
-            'toa': toa,                         # Время недели (альманаха), c
+            'toa': toa,                         # Время недели GPS (альманаха), c
             'almanac_day': almanac_day,         # Число
             'almanac_month': almanac_month,     # Месяц
             'almanac_year': almanac_year,       # Год
@@ -74,12 +77,12 @@ def parse_gps_almanac(filename):
             'dot_delta_t': dot_delta_t,         # Скорость поправки времени КА GPS относительно системного времени, с/с
             'dot_Omega': dot_omega * math.pi,   # Скорость долготы узла, рад/с
 
-            'Omega0': omega0 * math.pi,                   # Долгота узла, рад
-            'i': i_inclination * math.pi,                 # I - наклонение, рад
-            'w': w_perigee * math.pi,                     # w - аргумент перигея, рад
+            'Omega0': omega0 * math.pi,         # Долгота узла, рад
+            'i': i_inclination * math.pi,       # I - наклонение, рад
+            'w': w_perigee * math.pi,           # w - аргумент перигея, рад
             'e': e_eccentricity,                # E - эксцентриситет
             'sqrt_A': sqrt_a,                   # Корень из большой полуоси, м**0.5
-            'M0': m0_anom * math.pi                       # M0 - средняя аномалия, рад
+            'M0': m0_anom * math.pi             # M0 - средняя аномалия, рад
         }
         satellites.append(sat)
         i += 1
@@ -96,41 +99,39 @@ def iter(i, s):
     dt = times[i]
     sat = satellites[s]
     a = sat['sqrt_A'] ** 2
-    n = math.sqrt(m0 / a ** 3)
+    sqr = math.sqrt(mu0 / a ** 3)
 
     if i == 0:
         M = sat['M0']
     else:
-        M = norm(sat['M0'] + dt * n)
+        M = norm(sat['M0'] + dt * sqr)
     Mt[s].append(M)
-    E = M
 
-    for x in range(5):
+    E = M
+    for _ in range(5):
         E = E - (E - sat['e'] * math.sin(E) - M) / (1 - sat['e'] * math.cos(E))
 
     vt = 2 * math.atan2(math.sqrt(1 + sat['e']) * math.sin(E / 2), math.sqrt(1 - sat['e']) * math.cos(E / 2))
 
-    u = vt + sat['w']
 
     rct = a * (1 - sat['e'] * math.cos(E))
 
-    tk = times[i]
     Omega_k = sat['Omega0'] + (sat['dot_Omega']) * dt
-
+    u = vt + sat['w']
     risk = np.array([
         rct * (math.cos(u) * math.cos(Omega_k) - math.sin(u) * math.cos(sat['i']) * math.sin(Omega_k)),
         rct * (math.cos(u) * math.sin(Omega_k) - math.sin(u) * math.cos(sat['i']) * math.cos(Omega_k)),
         rct * math.sin(u) * math.sin(sat['i'])
     ])
 
-    t = times[i]
     A = np.array([
-        [math.cos(Ru * t), -math.sin(Ru * t), 0],
-        [math.sin(Ru * t), math.cos(Ru * t), 0],
+        [math.cos(Ru * dt), -math.sin(Ru * dt), 0],
+        [math.sin(Ru * dt), math.cos(Ru * dt), 0],
         [0, 0, 1]
     ])
     A = np.linalg.inv(A)
     rdgsk = np.dot(A, risk)
+    
     positions[s].append(risk)
 
 satellites = parse_gps_almanac('mcct_250805.agp')
