@@ -8,6 +8,7 @@ from matplotlib.animation import FuncAnimation
 mu0 = 13.986004418 * (10 ** 14)
 alpha = 1 / 298.25784
 Ru = 7.2921158554 * (10 ** (-5))
+R_EARTH = 6371000  # m
 
 # [0, 600, 1200, ...]
 times = [int(x) for x in np.linspace(0, 43200, 73)]
@@ -134,6 +135,21 @@ def iter(i, s):
     
     positions[s].append(risk)
 
+# Географические координаты в декартовы
+def geographic_to_cartesian(lat, lon, alt=0):
+    # Преобразование градусов в радианы
+    lat_rad = math.radians(lat)
+    lon_rad = math.radians(lon)
+    
+    # Вычисление декартовых координат
+    x = (R_EARTH + alt) * math.cos(lat_rad) * math.cos(lon_rad)
+    y = (R_EARTH + alt) * math.cos(lat_rad) * math.sin(lon_rad)
+    z = (R_EARTH + alt) * math.sin(lat_rad)
+    
+    return np.array([x, y, z])
+
+
+
 satellites = parse_gps_almanac('mcct_250805.agp')
 
 positions = [[] for _ in range(len(satellites))]
@@ -143,7 +159,7 @@ for i in range(73):
         iter(i, s)
 
 # Визуализация
-R_EARTH = 6371000  # m
+
 
 fig = plt.figure(figsize=(10, 10))
 ax = fig.add_subplot(111, projection='3d')
@@ -153,12 +169,19 @@ u, v = np.mgrid[0:2*np.pi:50j, 0:np.pi:25j]
 x = R_EARTH * np.cos(u) * np.sin(v)
 y = R_EARTH * np.sin(u) * np.sin(v)
 z = R_EARTH * np.cos(v)
-ax.plot_surface(x, y, z, color='blue', alpha=0.3)
+ax.plot_surface(x, y, z, color='lightblue', alpha=0.3, edgecolor='black', linewidth=0.1)
 
 # Орбиты
 for s in range(len(positions)):
     pos = np.array(positions[s])
     ax.plot(pos[:,0], pos[:,1], pos[:,2], color='black', alpha=0.5, linewidth=1)
+
+# Точка наблюдателя (Москва)
+moscow_lat = 55.7558
+moscow_lon = 37.6173
+moscow_pos = geographic_to_cartesian(moscow_lat, moscow_lon)
+ax.scatter([moscow_pos[0]], [moscow_pos[1]], [moscow_pos[2]], 
+          facecolors='none', edgecolors='red', s=50, linewidth=1.3, label='Moscow')
 
 # Точки спутников для анимации
 points = []
