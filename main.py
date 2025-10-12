@@ -128,7 +128,6 @@ def iter(i, s):
 
     vt = 2 * math.atan2(math.sqrt(1 + sat['e']) * math.sin(E / 2), math.sqrt(1 - sat['e']) * math.cos(E / 2))
 
-
     rct = a * (1 - sat['e'] * math.cos(E))
 
     Omega_k = sat['Omega0'] + (sat['dot_Omega']) * dt
@@ -162,8 +161,6 @@ def geographic_to_cartesian(lat, lon, alt=0):
     
     return np.array([x, y, z])
 
-
-
 satellites = parse_gps_almanac('mcct_250805.agp')
 
 positions = [[] for _ in range(len(satellites))]
@@ -173,8 +170,6 @@ for i in range(73):
         iter(i, s)
 
 # Визуализация
-
-
 fig = plt.figure(figsize=(10, 10))
 ax = fig.add_subplot(111, projection='3d')
 
@@ -190,12 +185,11 @@ for s in range(len(positions)):
     pos = np.array(positions[s])
     ax.plot(pos[:,0], pos[:,1], pos[:,2], color='black', alpha=0.5, linewidth=1)
 
-# Точка наблюдателя (Сосновоборск)
-moscow_lat = 56.12
-moscow_lon = 93.34
-moscow_pos = geographic_to_cartesian(moscow_lat, moscow_lon)
+# Точка наблюдателя (Сосновоборск) в ДГСК
+moscow_lat = math.radians(56.12)  # Преобразуем в радианы для geo_to_dgsk
+moscow_lon = math.radians(93.34)  # Преобразуем в радианы для geo_to_dgsk
 moscow_pos_dgsk = geo_to_dgsk(moscow_lat, moscow_lon)
-ax.scatter([moscow_pos[0]], [moscow_pos[1]], [moscow_pos[2]], 
+ax.scatter([moscow_pos_dgsk[0]], [moscow_pos_dgsk[1]], [moscow_pos_dgsk[2]], 
           facecolors='none', edgecolors='red', s=50, linewidth=1.3, label='Moscow')
 
 # Точки спутников для анимации
