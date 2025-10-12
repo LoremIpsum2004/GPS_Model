@@ -6,9 +6,10 @@ from mpl_toolkits.mplot3d import Axes3D
 from matplotlib.animation import FuncAnimation
 
 mu0 = 13.986004418 * (10 ** 14)
-alpha = 1 / 298.25784
+alpha = 1 / 298.25784 # Сжатие земного эллипсоида
 Ru = 7.2921158554 * (10 ** (-5))
 R_EARTH = 6371000  # m
+Rz = 6371449.1 # Большая полуось общеземного эллипсоида [м]
 
 # [0, 600, 1200, ...]
 times = [int(x) for x in np.linspace(0, 43200, 73)]
@@ -96,6 +97,19 @@ def norm(val):
         normalized += 2 * math.pi
     return normalized
 
+def geo_to_dgsk(B, L, H=0):
+    e2 = 2 * alpha - alpha ** 2
+    a = Rz
+    N = a / math.sqrt(1 - e2 * (math.sin(B) ** 2))
+    
+    res = np.array([
+        (N + H) * math.cos(B) * math.cos(L),
+        (N + H) * math.cos(B) * math.sin(L),
+        ((1 - e2) * N + H) * math.sin(B)
+    ])
+
+    return res
+
 def iter(i, s):
     dt = times[i]
     sat = satellites[s]
@@ -176,10 +190,11 @@ for s in range(len(positions)):
     pos = np.array(positions[s])
     ax.plot(pos[:,0], pos[:,1], pos[:,2], color='black', alpha=0.5, linewidth=1)
 
-# Точка наблюдателя (Москва)
-moscow_lat = 55.7558
-moscow_lon = 37.6173
+# Точка наблюдателя (Сосновоборск)
+moscow_lat = 56.12
+moscow_lon = 93.34
 moscow_pos = geographic_to_cartesian(moscow_lat, moscow_lon)
+moscow_pos_dgsk = geo_to_dgsk(moscow_lat, moscow_lon)
 ax.scatter([moscow_pos[0]], [moscow_pos[1]], [moscow_pos[2]], 
           facecolors='none', edgecolors='red', s=50, linewidth=1.3, label='Moscow')
 
