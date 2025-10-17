@@ -110,6 +110,11 @@ def geo_to_dgsk(B, L, H=0):
 
     return res
 
+# Точка наблюдателя (Сосновоборск) в ДГСК
+moscow_lat = math.radians(56.12)  # Преобразуем в радианы для geo_to_dgsk
+moscow_lon = math.radians(93.34)  # Преобразуем в радианы для geo_to_dgsk
+moscow_pos_dgsk = geo_to_dgsk(moscow_lat, moscow_lon)
+
 def iter(i, s):
     dt = times[i]
     sat = satellites[s]
@@ -145,6 +150,8 @@ def iter(i, s):
     ])
     A = np.linalg.inv(A)
     rdgsk = np.dot(A, risk)
+
+    r_nka_prm = rdgsk - moscow_pos_dgsk
     
     positions[s].append(risk)
 
@@ -185,10 +192,6 @@ for s in range(len(positions)):
     pos = np.array(positions[s])
     ax.plot(pos[:,0], pos[:,1], pos[:,2], color='black', alpha=0.5, linewidth=1)
 
-# Точка наблюдателя (Сосновоборск) в ДГСК
-moscow_lat = math.radians(56.12)  # Преобразуем в радианы для geo_to_dgsk
-moscow_lon = math.radians(93.34)  # Преобразуем в радианы для geo_to_dgsk
-moscow_pos_dgsk = geo_to_dgsk(moscow_lat, moscow_lon)
 ax.scatter([moscow_pos_dgsk[0]], [moscow_pos_dgsk[1]], [moscow_pos_dgsk[2]], 
           facecolors='none', edgecolors='red', s=50, linewidth=1.3, label='Moscow')
 
