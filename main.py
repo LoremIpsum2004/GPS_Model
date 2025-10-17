@@ -114,6 +114,13 @@ def geo_to_dgsk(B, L, H=0):
 moscow_lat = math.radians(56.12)  # Преобразуем в радианы для geo_to_dgsk
 moscow_lon = math.radians(93.34)  # Преобразуем в радианы для geo_to_dgsk
 moscow_pos_dgsk = geo_to_dgsk(moscow_lat, moscow_lon)
+R = math.sqrt(moscow_pos_dgsk[0]**2 + moscow_pos_dgsk[1]**2 + moscow_pos_dgsk[2]**2)
+Rg = math.sqrt(moscow_pos_dgsk[0]**2 + moscow_pos_dgsk[1]**2)
+Axn = np.array([
+    [(-1) * moscow_pos_dgsk[1] / Rg, moscow_pos_dgsk[0] / Rg, 0],
+    [(-1) * moscow_pos_dgsk[0] * moscow_pos_dgsk[2] / (Rg * R), (-1) * moscow_pos_dgsk[1] * moscow_pos_dgsk[2] / (Rg * R), Rg / R],
+    [moscow_pos_dgsk[0] / R, moscow_pos_dgsk[1] / R, moscow_pos_dgsk[2] / R]
+])
 
 def iter(i, s):
     dt = times[i]
