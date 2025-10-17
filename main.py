@@ -159,6 +159,8 @@ def iter(i, s):
     rdgsk = np.dot(A, risk)
 
     r_nka_prm = rdgsk - moscow_pos_dgsk
+
+    r_sr_x = np.dot(Axn, r_nka_prm)
     
     positions[s].append(risk)
 
