@@ -161,7 +161,27 @@ def iter(i, s):
     r_nka_prm = rdgsk - moscow_pos_dgsk
 
     r_sr_x = np.dot(Axn, r_nka_prm)
-    
+
+
+    if Rg == 0:
+        print("WARNING!!! RG = 0!!!")
+
+    sinEl = r_sr_x[2] / (r_sr_x[0]**2 + r_sr_x[1]**2 + r_sr_x[2]**2)
+    cosEl = math.sqrt(1 - sinEl**2)
+    if sinEl == 1:
+        El = math.pi / 2
+    else:
+        El = math.atan(sinEl / cosEl)
+
+    if r_sr_x[1] == 0 and r_sr_x[0] > 0:
+        Az = math.pi / 2
+    elif r_sr_x[1] == 0 and r_sr_x[0] < 0:
+        Az = 3 * math.pi / 2
+    else:
+        Az = math.atan(r_sr_x[0] / r_sr_x[1])
+    if r_sr_x[1] < 0 or (r_sr_x[1] > 0 and r_sr_x[0] < 0):
+        Az += math.pi
+        
     positions[s].append(risk)
 
 # Географические координаты в декартовы
