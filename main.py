@@ -10,12 +10,14 @@ alpha = 1 / 298.25784 # Сжатие земного эллипсоида
 Ru = 7.2921158554 * (10 ** (-5))
 R_EARTH = 6371000  # m
 Rz = 6371449.1 # Большая полуось общеземного эллипсоида [м]
+gamma = math.radians(7)
 
 # [0, 600, 1200, ...]
 times = [int(x) for x in np.linspace(0, 43200, 73)]
 
 # По списку для каждого спутника, в котором по 72 значения (для каждого шага)
 Mt = [list() for x in range(32)]
+visible = [list() for x in range(32)]
 
 def parse_gps_almanac(filename):
     satellites = []
@@ -166,7 +168,7 @@ def iter(i, s):
     if Rg == 0:
         print("WARNING!!! RG = 0!!!")
 
-    sinEl = r_sr_x[2] / (r_sr_x[0]**2 + r_sr_x[1]**2 + r_sr_x[2]**2)
+    sinEl = r_sr_x[2] / math.sqrt(r_sr_x[0]**2 + r_sr_x[1]**2 + r_sr_x[2]**2)
     cosEl = math.sqrt(1 - sinEl**2)
     if sinEl == 1:
         El = math.pi / 2
@@ -181,7 +183,10 @@ def iter(i, s):
         Az = math.atan(r_sr_x[0] / r_sr_x[1])
     if r_sr_x[1] < 0 or (r_sr_x[1] > 0 and r_sr_x[0] < 0):
         Az += math.pi
-        
+
+    vis = El > gamma and sat['health'] == 0
+    visible[s].append(vis)
+
     positions[s].append(risk)
 
 # Географические координаты в декартовы
@@ -256,3 +261,5 @@ def animate(frame):
 ani = FuncAnimation(fig, animate, frames=num_points * 2, init_func=init, interval=50, blit=False)
 
 plt.show()
+
+print(visible)
