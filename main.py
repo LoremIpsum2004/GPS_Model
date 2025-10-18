@@ -284,7 +284,7 @@ plt.show()
 selected_sats = range(5)  # Первые пять спутников
 plt.figure()
 for s in selected_sats:
-    visible_distances = np.array(distances[s]) / 1e6
+    visible_distances = np.array(distances[s]) / 1000
     for i in range(len(times)):
         if not visible[s][i]:
             visible_distances[i] = np.nan
