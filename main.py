@@ -162,6 +162,9 @@ def iter(i, s):
 
     r_nka_prm = rdgsk - moscow_pos_dgsk
 
+    dist = np.linalg.norm(r_nka_prm)
+    distances[s].append(dist)
+
     r_sr_x = np.dot(Axn, r_nka_prm)
 
 
@@ -205,6 +208,7 @@ def geographic_to_cartesian(lat, lon, alt=0):
 satellites = parse_gps_almanac('mcct_250805.agp')
 
 positions = [[] for _ in range(len(satellites))]
+distances = [[] for _ in range(len(satellites))]
 
 for i in range(73):
     for s in range(len(satellites)):
@@ -262,4 +266,32 @@ ani = FuncAnimation(fig, animate, frames=num_points * 2, init_func=init, interva
 
 plt.show()
 
-print(visible)
+# Отрисовка графика количества видимых НКА
+num_visible = []
+for i in range(len(times)):
+    count = sum(visible[s][i] for s in range(len(satellites)))
+    num_visible.append(count)
+
+plt.figure()
+plt.plot(times, num_visible, marker='o')
+plt.xlabel('Время (с)')
+plt.ylabel('Количество видимых НКА')
+plt.title('Количество видимых НКА за 12 часов с шагом 10 минут')
+plt.grid(True)
+plt.show()
+
+# Отрисовка графика дальностей для любых пяти НКА
+selected_sats = range(5)  # Первые пять спутников
+plt.figure()
+for s in selected_sats:
+    visible_distances = np.array(distances[s]) / 1e6
+    for i in range(len(times)):
+        if not visible[s][i]:
+            visible_distances[i] = np.nan
+    plt.plot(times, visible_distances, label=f"PRN {satellites[s]['PRN']}")
+plt.xlabel('Время (с)')
+plt.ylabel('Дальность (км)')
+plt.title('Дальности до пяти НКА за 12 часов с шагом 10 минут')
+plt.legend()
+plt.grid(True)
+plt.show()
