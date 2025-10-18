@@ -123,8 +123,8 @@ sosnov_dgsk = geo_to_dgsk(sosnov_lat, sosnov_lon)
 R = math.sqrt(sosnov_dgsk[0]**2 + sosnov_dgsk[1]**2 + sosnov_dgsk[2]**2)
 Rg = math.sqrt(sosnov_dgsk[0]**2 + sosnov_dgsk[1]**2)
 Axn = np.array([
-    [(-1) * sosnov_dgsk[1] / Rg, sosnov_dgsk[0] / Rg, 0],
-    [(-1) * sosnov_dgsk[0] * sosnov_dgsk[2] / (Rg * R), (-1) * sosnov_dgsk[1] * sosnov_dgsk[2] / (Rg * R), Rg / R],
+    [-sosnov_dgsk[1] / Rg, sosnov_dgsk[0] / Rg, 0],
+    [-sosnov_dgsk[0] * sosnov_dgsk[2] / (Rg * R), -sosnov_dgsk[1] * sosnov_dgsk[2] / (Rg * R), Rg / R],
     [sosnov_dgsk[0] / R, sosnov_dgsk[1] / R, sosnov_dgsk[2] / R]
 ])
 
