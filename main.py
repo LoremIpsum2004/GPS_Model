@@ -117,15 +117,15 @@ def geo_to_dgsk(B, L, H=0):
     return res
 
 # Точка наблюдателя (Сосновоборск) в ДГСК
-moscow_lat = math.radians(56.12)  # Преобразуем в радианы для geo_to_dgsk
-moscow_lon = math.radians(93.34)  # Преобразуем в радианы для geo_to_dgsk
-moscow_pos_dgsk = geo_to_dgsk(moscow_lat, moscow_lon)
-R = math.sqrt(moscow_pos_dgsk[0]**2 + moscow_pos_dgsk[1]**2 + moscow_pos_dgsk[2]**2)
-Rg = math.sqrt(moscow_pos_dgsk[0]**2 + moscow_pos_dgsk[1]**2)
+sosnov_lat = math.radians(56.12)  # Преобразуем в радианы для geo_to_dgsk
+sosnov_lon = math.radians(93.34)  # Преобразуем в радианы для geo_to_dgsk
+sosnov_dgsk = geo_to_dgsk(sosnov_lat, sosnov_lon)
+R = math.sqrt(sosnov_dgsk[0]**2 + sosnov_dgsk[1]**2 + sosnov_dgsk[2]**2)
+Rg = math.sqrt(sosnov_dgsk[0]**2 + sosnov_dgsk[1]**2)
 Axn = np.array([
-    [(-1) * moscow_pos_dgsk[1] / Rg, moscow_pos_dgsk[0] / Rg, 0],
-    [(-1) * moscow_pos_dgsk[0] * moscow_pos_dgsk[2] / (Rg * R), (-1) * moscow_pos_dgsk[1] * moscow_pos_dgsk[2] / (Rg * R), Rg / R],
-    [moscow_pos_dgsk[0] / R, moscow_pos_dgsk[1] / R, moscow_pos_dgsk[2] / R]
+    [(-1) * sosnov_dgsk[1] / Rg, sosnov_dgsk[0] / Rg, 0],
+    [(-1) * sosnov_dgsk[0] * sosnov_dgsk[2] / (Rg * R), (-1) * sosnov_dgsk[1] * sosnov_dgsk[2] / (Rg * R), Rg / R],
+    [sosnov_dgsk[0] / R, sosnov_dgsk[1] / R, sosnov_dgsk[2] / R]
 ])
 
 def iter(i, s):
@@ -164,7 +164,7 @@ def iter(i, s):
     A = np.linalg.inv(A)
     rdgsk = np.dot(A, risk)
 
-    r_nka_prm = rdgsk - moscow_pos_dgsk
+    r_nka_prm = rdgsk - sosnov_dgsk
 
     dist = np.linalg.norm(r_nka_prm)
     dist += dt_pr_c + random.uniform(-dro_pr, dro_pr)
@@ -235,7 +235,7 @@ for s in range(len(positions)):
     pos = np.array(positions[s])
     ax.plot(pos[:,0], pos[:,1], pos[:,2], color='black', alpha=0.5, linewidth=1)
 
-ax.scatter([moscow_pos_dgsk[0]], [moscow_pos_dgsk[1]], [moscow_pos_dgsk[2]], 
+ax.scatter([sosnov_dgsk[0]], [sosnov_dgsk[1]], [sosnov_dgsk[2]], 
           facecolors='none', edgecolors='red', s=50, linewidth=1.3, label='Moscow')
 
 # Точки спутников для анимации
