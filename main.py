@@ -166,7 +166,7 @@ def iter(i, s):
 
     r_nka_prm = rdgsk - sosnov_dgsk
 
-    dist = np.linalg.norm(r_nka_prm)
+    dist = math.sqrt(r_nka_prm[0]**2 + r_nka_prm[1]**2 + r_nka_prm[2]**2)
     dist += dt_pr_c + random.uniform(-dro_pr, dro_pr)
     distances[s].append(dist)
 
