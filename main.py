@@ -2,6 +2,7 @@ from pprint import pprint
 import numpy as np
 import math
 import matplotlib.pyplot as plt
+import random
 from mpl_toolkits.mplot3d import Axes3D
 from matplotlib.animation import FuncAnimation
 
@@ -11,6 +12,9 @@ Ru = 7.2921158554 * (10 ** (-5))
 R_EARTH = 6371000  # m
 Rz = 6371449.1 # Большая полуось общеземного эллипсоида [м]
 gamma = math.radians(7)
+
+dt_pr_c = 1.5
+dro_pr = 3
 
 # [0, 600, 1200, ...]
 times = [int(x) for x in np.linspace(0, 43200, 73)]
@@ -163,6 +167,7 @@ def iter(i, s):
     r_nka_prm = rdgsk - moscow_pos_dgsk
 
     dist = np.linalg.norm(r_nka_prm)
+    dist += dt_pr_c + random.uniform(-dro_pr, dro_pr)
     distances[s].append(dist)
 
     r_sr_x = np.dot(Axn, r_nka_prm)
