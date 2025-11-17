@@ -17,10 +17,10 @@ gamma = math.radians(7)
 dt_pr_c = 1.5
 dro_pr = 3
 
-# [0, 600, 1200, ...]
-times = [int(x) for x in np.linspace(0, 43200, 73)]
+# [0, 60, 120, ..., 10800]
+times = [int(x) for x in np.linspace(0, 10800, 181)]
 
-# По списку для каждого спутника, в котором по 72 значения (для каждого шага)
+# По списку для каждого спутника, в котором по 180 значения (для каждого шага)
 Mt = [list() for x in range(32)]
 visible = [list() for x in range(32)]
 
@@ -260,7 +260,7 @@ positions = [[] for _ in range(len(satellites))]
 dgsk_positions = [[] for _ in range(len(satellites))]
 distances = [[] for _ in range(len(satellites))]
 
-for i in range(73):
+for i in range(181):
     for s in range(len(satellites)):
         iter(i, s)
 
@@ -326,7 +326,7 @@ plt.figure()
 plt.plot(times, num_visible, marker='o')
 plt.xlabel('Время (с)')
 plt.ylabel('Количество видимых НКА')
-plt.title('Количество видимых НКА за 12 часов с шагом 10 минут')
+plt.title('Количество видимых НКА за 3 часа с шагом 1 минута')
 plt.grid(True)
 plt.show()
 
@@ -341,7 +341,7 @@ for s in selected_sats:
     plt.plot(times, visible_distances, label=f"PRN {satellites[s]['PRN']}")
 plt.xlabel('Время (с)')
 plt.ylabel('Дальность (км)')
-plt.title('Дальности до пяти НКА за 12 часов с шагом 10 минут')
+plt.title('Дальности до пяти НКА за 3 часа с шагом 1 минута')
 plt.legend()
 plt.grid(True)
 plt.show()
@@ -352,7 +352,7 @@ for i in range(len(times)):
     calc_sosnov_dgsk.append(r_priem_calc(i))
 
 calc_sosnov_dgsk = np.array(calc_sosnov_dgsk)
-delta_sosnov = calc_sosnov_dgsk - sosnov_dgsk
+delta_sosnov = abs(calc_sosnov_dgsk - sosnov_dgsk)
 
 plt.figure(figsize=(15, 5))
 axis = 'XYZ'
