@@ -212,47 +212,47 @@ def geographic_to_cartesian(lat, lon, alt=0):
     
     return np.array([x, y, z])
 
-def params_one_sat(r_sat, r_rec, pd):
-    p_calc = math.sqrt((r_sat[0] - r_rec[0]) ** 2
-                  + (r_sat[1] - r_rec[1]) ** 2
-                  + (r_sat[2] - r_rec[2]) ** 2)
-    z_p = pd - p_calc
+def z_h_calc(dist_sat, dist_sosnov, p_chert):
+    p_calc = math.sqrt((dist_sat[0] - dist_sosnov[0]) ** 2
+                  + (dist_sat[1] - dist_sosnov[1]) ** 2
+                  + (dist_sat[2] - dist_sosnov[2]) ** 2)
+    z_p = p_chert - p_calc
     h_t = [
-        (r_sat[0] - r_rec[0]) / p_calc,
-        (r_sat[1] - r_rec[1]) / p_calc,
-        (r_sat[2] - r_rec[2]) / p_calc,
+        (dist_sat[0] - dist_sosnov[0]) / p_calc,
+        (dist_sat[1] - dist_sosnov[1]) / p_calc,
+        (dist_sat[2] - dist_sosnov[2]) / p_calc,
         1
     ]
     return z_p, h_t
 
-def get_x(z, h):
+def x_calc(z, h):
     h = np.array(h)
     z = np.array(z).reshape(-1, 1)
     h_t = np.transpose(h)
     x = np.matmul(np.matmul(np.linalg.inv(np.matmul(h_t, h)), h_t), z)
     return x.flatten()
 
-def get_coords(i, accuracy=0.1):
-    r_rec = np.array([0.0, 0.0, 0.0])
+def r_priem_calc(i, eps=0.1):
+    r_priem = np.array([0.0, 0.0, 0.0])
     while True:
         z = []
         h = []
         visible_sats = [s for s in range(len(satellites)) if visible[s][i]]
         for s in visible_sats:
-            z_p, h_t = params_one_sat(dgsk_positions[s][i], r_rec, distances[s][i])
+            z_p, h_t = z_h_calc(dgsk_positions[s][i], r_priem, distances[s][i])
             z.append(z_p)
             h.append(h_t)
         if len(z) < 4:
             return np.array([np.nan, np.nan, np.nan])  # Не хватает спутников
         try:
-            x = get_x(z, h)
+            x = x_calc(z, h)
         except LinAlgError:
             return np.array([np.nan, np.nan, np.nan])
-        new_r_rec = r_rec - x[:3]
-        if all(abs(new - old) < accuracy for new, old in zip(new_r_rec, r_rec)):
+        new_r_priem = r_priem - x[:3]
+        if all(abs(new - old) < eps for new, old in zip(new_r_priem, r_priem)):
             break
-        r_rec = new_r_rec
-    return r_rec
+        r_priem = new_r_priem
+    return r_priem
 
 satellites = parse_gps_almanac('mcct_250805.agp')
 
@@ -347,19 +347,18 @@ plt.grid(True)
 plt.show()
 
 # Лабораторная 3: Определение координат приемника и погрешностей
-computed_coords = []
+calc_sosnov_dgsk = []
 for i in range(len(times)):
-    coords = get_coords(i)
-    computed_coords.append(coords)
+    calc_sosnov_dgsk.append(r_priem_calc(i))
 
-computed_coords = np.array(computed_coords)
-errors = computed_coords - sosnov_dgsk
+calc_sosnov_dgsk = np.array(calc_sosnov_dgsk)
+delta_sosnov = calc_sosnov_dgsk - sosnov_dgsk
 
 plt.figure(figsize=(15, 5))
 axis = 'XYZ'
 for j in range(3):
     plt.subplot(1, 3, j + 1)
-    plt.plot(times, errors[:, j], color='blue')
+    plt.plot(times, delta_sosnov[:, j], color='blue')
     plt.xlabel("Время, с")
     plt.ylabel(f"Ошибка по {axis[j]}, м")
     plt.grid(True)
